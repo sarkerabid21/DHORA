@@ -1,0 +1,33 @@
+name: Before-You-Buy AI Engine CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-build-backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dhora-backend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: dhora-backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run Before-You-Buy AI Engine Tests (RAG, Guardrails, Injection, Schema)
+        run: npm test
+
+      - name: Build Production TypeScript
+        run: npm run build

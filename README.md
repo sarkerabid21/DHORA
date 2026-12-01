@@ -153,7 +153,8 @@ dhoro/
 | `POST` | `/api/planner` | Schedule outfit with laundry conflict validation |
 | `POST` | `/api/planner/:id/confirm-worn`| Log worn today, increment wear counter, update CPW |
 | `GET` | `/api/insights/stats` | Cost-per-wear stats, gap detector & repetition alerts |
-| `POST` | `/api/before-you-buy/evaluate` | Versatility matrix against owned wardrobe |
+| `POST` | `/api/v1/before-you-buy/evaluate` | 5-Step RAG + Anti-Hallucination Before-You-Buy evaluator |
+| `GET` | `/api/v1/before-you-buy/logs` | Structured observability telemetry logs for evaluations |
 | `GET` | `/api/trip/plans` | Fetch user trip capsule packing matrices |
 | `POST` | `/api/trip/plans` | Create new multi-day trip packing capsule |
 
@@ -186,6 +187,33 @@ dhoro/
 | `PUT` | `/api/notifications/:id/read` | Mark single notification as read |
 | `PUT` | `/api/notifications/mark-all-read` | Mark all notifications as read |
 | `DELETE` | `/api/notifications/:id` | Remove notification |
+
+---
+
+## 🧠 "Before You Buy" AI Engine (5-Step RAG + Anti-Hallucination Pipeline)
+
+Designed as a production-ready AI microservice in `dhora-backend/src/services/beforeYouBuy/`:
+
+1. **Step 1 — Input Validation, Rate Limiting & Prompt-Injection Guard (`POST /api/v1/before-you-buy/evaluate`)**
+   - Verifies JWT auth, enforces per-user sliding-window rate limits (`429 Too Many Requests` with `Retry-After`), checks image magic bytes/MIME (`jpg`, `png`, `webp` up to 5MB), and blocks prompt-injection directives (`PROMPT_INJECTION_DETECTED`).
+2. **Step 2 — Vision Attribute Extraction (Temp `0.1` + Strict Zod + 1x Auto-Retry)**
+   - Extracts `is_clothing_item`, `image_clarity` (`clear | blurry | partial`), `category`, `primary_color`, `pattern`, `fabric`, `formality`, and `season` via low-temperature Gemini Vision. Automatically retries once on malformed JSON/schema violations and fails closed to `More Information Needed`.
+3. **Step 3 — Mini-RAG Wardrobe Retrieval & Vector Embedding Similarity**
+   - Queries the authenticated user's persisted `ClothingItem` records, runs hybrid category/season filtering, and computes cosine similarity over deterministic garment feature vectors (`buildGarmentEmbedding`) to detect duplicates (`>= 85%`) and compatible staples.
+4. **Step 4 — Grounded Outfit Reasoning + Deterministic Verdict Rules**
+   - Enforces the 4 deterministic verdicts regardless of LLM phrasing:
+     - `More Information Needed` (non-clothing, blurry image, or empty wardrobe)
+     - `Similar Item Already Exists` (cosine similarity $\ge 0.85$)
+     - `Limited Combinations` ($< 2$ verified pairings)
+     - `Fits Your Wardrobe` ($3+$ valid matches / $2+$ distinct verified outfits)
+5. **Step 5 — Anti-Hallucination Guardrail & Structured Observability**
+   - `GuardrailVerifierService` verifies every LLM-returned `matched_item_ids`, `similar_item_ids`, and `outfits[].item_ids` against the ground-truth MongoDB/Wardrobe `Set`, stripping fabricated IDs (`hallucinated_ids_caught`) before verdict finalization and logging `{ request_id, latency_ms, tokens_used, verdict, hallucinated_ids_caught }`.
+
+Run automated unit & HTTP integration tests:
+```bash
+cd dhora-backend
+npm test
+```
 
 ---
 

@@ -644,7 +644,7 @@ export default function DiscoverScreen() {
 
             {/* Analysis Result Card */}
             {currentAnalysis && (
-              <Card style={[styles.analysisResultCard, { borderColor: currentAnalysis.verdict === 'SKIP_DUPLICATE' ? '#EF4444' : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ? '#F59E0B' : '#10B981', borderWidth: 1.5 }]}>
+              <Card style={[styles.analysisResultCard, { borderColor: currentAnalysis.verdict === 'SKIP_DUPLICATE' ? '#EF4444' : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' || currentAnalysis.verdict === 'NEED_MORE_INFO' ? '#F59E0B' : '#10B981', borderWidth: 1.5 }]}>
                 
                 {/* Verdict Banner */}
                 <View
@@ -654,13 +654,15 @@ export default function DiscoverScreen() {
                       backgroundColor:
                         currentAnalysis.verdict === 'SKIP_DUPLICATE'
                           ? '#FEF2F2'
-                          : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
+                          : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ||
+                            currentAnalysis.verdict === 'NEED_MORE_INFO'
                           ? '#FFFBEB'
                           : '#ECFDF5',
                       borderColor:
                         currentAnalysis.verdict === 'SKIP_DUPLICATE'
                           ? '#F87171'
-                          : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
+                          : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ||
+                            currentAnalysis.verdict === 'NEED_MORE_INFO'
                           ? '#FCD34D'
                           : '#6EE7B7',
                     },
@@ -669,7 +671,8 @@ export default function DiscoverScreen() {
                   <View style={styles.verdictIconRow}>
                     {currentAnalysis.verdict === 'SKIP_DUPLICATE' ? (
                       <AlertTriangle size={20} color="#DC2626" />
-                    ) : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ? (
+                    ) : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ||
+                      currentAnalysis.verdict === 'NEED_MORE_INFO' ? (
                       <AlertTriangle size={20} color="#D97706" />
                     ) : (
                       <CheckCircle2 size={20} color="#059669" />
@@ -681,7 +684,8 @@ export default function DiscoverScreen() {
                           color:
                             currentAnalysis.verdict === 'SKIP_DUPLICATE'
                               ? '#991B1B'
-                              : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
+                              : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ||
+                                currentAnalysis.verdict === 'NEED_MORE_INFO'
                               ? '#92400E'
                               : '#065F46',
                         },
@@ -689,6 +693,8 @@ export default function DiscoverScreen() {
                     >
                       {currentAnalysis.verdict === 'SKIP_DUPLICATE'
                         ? '🚫 SKIP / DUPLICATE WARNING'
+                        : currentAnalysis.verdict === 'NEED_MORE_INFO'
+                        ? '📷 MORE INFORMATION NEEDED'
                         : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
                         ? '⚠️ CONSIDER ALTERNATIVE'
                         : '✅ RECOMMENDED PURCHASE'}
@@ -701,7 +707,8 @@ export default function DiscoverScreen() {
                         color:
                           currentAnalysis.verdict === 'SKIP_DUPLICATE'
                             ? '#B91C1C'
-                            : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
+                            : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE' ||
+                              currentAnalysis.verdict === 'NEED_MORE_INFO'
                             ? '#B45309'
                             : '#047857',
                       },
@@ -709,6 +716,8 @@ export default function DiscoverScreen() {
                   >
                     {currentAnalysis.verdict === 'SKIP_DUPLICATE'
                       ? 'Apnar wardrobe-e already similar item ache! Notun kore eta na kine opochoy theke bachte paren.'
+                      : currentAnalysis.verdict === 'NEED_MORE_INFO'
+                      ? 'Porishkar kapor-er chobi din othoba prothome apnar wardrobe-e kapor add korun.'
                       : currentAnalysis.verdict === 'CONSIDER_ALTERNATIVE'
                       ? 'Kinar agey onno kono color ba style consider korun jate wardrobe aro versatile hoy.'
                       : 'Wardrobe gap fill korbe ebong apnar existing clothes-er shathe versatile look toiri korbe!'}

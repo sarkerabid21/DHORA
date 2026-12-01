@@ -6,7 +6,8 @@
   "scripts": {
     "build": "tsc",
     "start": "node dist/server.js",
-    "dev": "ts-node-dev --respawn --transpile-only src/server.ts"
+    "dev": "ts-node-dev --respawn --transpile-only src/server.ts",
+    "test": "tsc -p tsconfig.test.json && node -e \"require('child_process').execFileSync(process.execPath, ['--test', 'dist-test/tests/beforeYouBuyEngine.test.js'], { stdio: 'inherit', env: { ...process.env, NODE_ENV: 'test' } })\""
   },
   "dependencies": {
     "@google/genai": "^2.32.0",

@@ -1,100 +1,108 @@
 import { Response } from 'express';
 import mongoose from 'mongoose';
 import { AuthRequest } from '../middleware/auth.middleware';
-import { ClothingItem } from '../models/clothingItem.model';
 import { Wishlist } from '../models/wishlist.model';
-import { storageService } from '../services/storage.service';
-import { geminiService } from '../services/gemini.service';
+import { getRecentObservabilityLogs } from '../models/beforeYouBuyLog.model';
+import { EvaluateRequestSchema } from '../validators/beforeYouBuy.validator';
+import {
+  beforeYouBuyEngine,
+  InputValidationError,
+  PromptInjectionError,
+} from '../services/beforeYouBuy/beforeYouBuyEngine.service';
 
 const isDbConnected = (): boolean => mongoose.connection.readyState === 1;
 
-export const analyzeProductBeforeBuy = async (
+/**
+ * Step 1 -> 5 Production Endpoint:
+ * POST /api/v1/before-you-buy/evaluate
+ */
+export const evaluateProductBeforeBuy = async (
+  req: AuthRequest,
+  res: Response
+): Promise<void> => {
+  try {
+    const userId = req.user?.userId || 'user_demo';
+
+    const parsedBody = EvaluateRequestSchema.safeParse(req.body);
+    if (!parsedBody.success) {
+      res.status(400).json({
+        success: false,
+        code: 'VALIDATION_ERROR',
+        message: parsedBody.error.errors[0]?.message || 'Invalid evaluation payload.',
+        errors: parsedBody.error.errors.map((e) => ({
+          field: e.path.join('.'),
+          message: e.message,
+        })),
+      });
+      return;
+    }
+
+    const body = parsedBody.data;
+    const evaluation = await beforeYouBuyEngine.evaluate({
+      userId,
+      productName: body.productName || body.title,
+      description: body.description,
+      productUrl: body.productUrl,
+      imageBase64: body.imageBase64,
+      imageUrl: body.imageUrl,
+      image: body.image,
+      category: body.category,
+      primaryColor: body.primaryColor || body.color,
+      price: body.price,
+    });
+
+    res.status(200).json({
+      success: true,
+      data: evaluation,
+    });
+  } catch (error: any) {
+    if (error instanceof PromptInjectionError) {
+      res.status(400).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+      return;
+    }
+
+    if (error instanceof InputValidationError) {
+      res.status(error.statusCode).json({
+        success: false,
+        code: error.code,
+        message: error.message,
+      });
+      return;
+    }
+
+    res.status(500).json({
+      success: false,
+      code: 'INTERNAL_ENGINE_ERROR',
+      message: error.message || 'Error running Before-You-Buy evaluation pipeline.',
+    });
+  }
+};
+
+// Backwards-compatible alias for legacy /api/before-you-buy/analyze callers
+export const analyzeProductBeforeBuy = evaluateProductBeforeBuy;
+
+export const getEvaluationLogs = async (
   req: AuthRequest,
   res: Response
 ): Promise<void> => {
   try {
     const userId = req.user?.userId;
-    const productName = req.body.productName || req.body.title;
-    const imageUrl = req.body.imageUrl || req.body.image;
-    const productUrl = req.body.productUrl || '';
-    const category = req.body.category;
-    const primaryColor = req.body.primaryColor || req.body.color;
-    const price = req.body.price;
-
-    if (!productName || !imageUrl) {
-      res.status(400).json({
-        success: false,
-        message: 'Product name and image are required.',
-      });
-      return;
-    }
-
-    let userItems: any[] = [];
-    if (isDbConnected()) {
-      try {
-        userItems = await ClothingItem.find({
-          userId,
-          status: { $ne: 'ARCHIVED' },
-        });
-      } catch (err) {}
-    }
-    if (userItems.length === 0 && userId) {
-      userItems = storageService.getWardrobeItems(userId);
-    }
-
-    const targetCategory = (category || 'TOPS').toUpperCase();
-    const targetColor = (primaryColor || 'Neutral').toLowerCase();
-
-    // AI-Driven Wardrobe Evaluation & Duplicate Detection
-    const aiResult = await geminiService.analyzeBeforeYouBuyWithAI(
-      productName,
-      targetCategory,
-      primaryColor || 'Neutral',
-      price ? Number(price) : undefined,
-      userItems
-    );
-
-    let compatibleCounterparts: typeof userItems = [];
-    if (targetCategory === 'TOPS' || targetCategory === 'TRADITIONAL') {
-      compatibleCounterparts = userItems.filter((i) => i.category === 'BOTTOMS');
-    } else if (targetCategory === 'BOTTOMS') {
-      compatibleCounterparts = userItems.filter(
-        (i) => i.category === 'TOPS' || i.category === 'TRADITIONAL'
-      );
-    } else {
-      compatibleCounterparts = userItems.filter(
-        (i) => i.category === 'TOPS' || i.category === 'BOTTOMS'
-      );
-    }
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+    const logs = await getRecentObservabilityLogs(userId, limit);
 
     res.status(200).json({
       success: true,
-      data: {
-        productName,
-        productUrl,
-        imageUrl,
-        category: targetCategory,
-        primaryColor: primaryColor || 'Neutral',
-        estimatedPrice: price,
-        compatibilityScore: aiResult.compatibilityScore,
-        recommendationBadge: aiResult.recommendationBadge,
-        verdict: aiResult.verdict,
-        newCombinationsCount: aiResult.newCombinationsCount,
-        similarItemNames: aiResult.similarItemNames,
-        aiValuableComment: aiResult.aiValuableComment,
-        stylingRationale: aiResult.stylingRationale,
-        compatibleItemsSample: compatibleCounterparts.slice(0, 3).map((i) => ({
-          id: i._id,
-          name: i.name,
-          category: i.category,
-          imageUrl: i.imageUrl,
-        })),
-      },
+      count: logs.length,
+      data: logs,
     });
   } catch (error: any) {
     res.status(500).json({
       success: false,
-      message: error.message || 'Error analyzing prospective purchase.',
+      message: error.message || 'Error retrieving observability logs.',
     });
   }
 };

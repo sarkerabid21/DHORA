@@ -21,6 +21,7 @@ router.use('/stylist', stylistRoutes);
 router.use('/planner', plannerRoutes);
 router.use('/insights', insightsRoutes);
 router.use('/before-you-buy', beforeYouBuyRoutes);
+router.use('/v1/before-you-buy', beforeYouBuyRoutes);
 router.use('/trip', tripRoutes);
 router.use('/shopping', shoppingRoutes);
 router.use('/rentals', rentalRoutes);

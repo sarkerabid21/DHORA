@@ -50,9 +50,9 @@ const startServer = async () => {
   });
 };
 
-if (!process.env.VERCEL) {
+if (!process.env.VERCEL && process.env.NODE_ENV !== 'test') {
   startServer();
-} else {
+} else if (process.env.VERCEL) {
   connectDB().catch((err) => console.warn('[Vercel DB Init Warning]:', err));
 }
 

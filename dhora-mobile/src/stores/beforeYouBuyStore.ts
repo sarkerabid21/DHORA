@@ -16,7 +16,7 @@ export interface BeforeYouBuyAnalysis {
     | 'Limited Combinations'
     | 'More Information Needed'
     | 'High-Versatility Staple';
-  verdict?: 'BUY' | 'CONSIDER_ALTERNATIVE' | 'SKIP_DUPLICATE';
+  verdict?: 'BUY' | 'CONSIDER_ALTERNATIVE' | 'SKIP_DUPLICATE' | 'NEED_MORE_INFO';
   aiValuableComment?: string;
   newCombinationsCount: number;
   similarItemNames: string[];
@@ -60,7 +60,7 @@ export const useBeforeYouBuyStore = create<BeforeYouBuyState>((set, get) => ({
   analyzeProduct: async (params) => {
     set({ isAnalyzing: true });
     try {
-      const res = await api.post('/before-you-buy/analyze', params);
+      const res = await api.post('/v1/before-you-buy/evaluate', params);
       const data: BeforeYouBuyAnalysis = res.data.data;
       set({ currentAnalysis: data, isAnalyzing: false });
       return data;
