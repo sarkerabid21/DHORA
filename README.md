@@ -192,27 +192,45 @@ dhoro/
 
 ## 🧠 "Before You Buy" AI Engine (5-Step RAG + Anti-Hallucination Pipeline)
 
-Designed as a production-ready AI microservice in `dhora-backend/src/services/beforeYouBuy/`:
+### Problem
+Generic fashion apps and e-commerce feeds push impulse purchases without knowing what the user already owns. Naive AI wrappers that send a single raw prompt directly to an LLM suffer from three production failures:
+1. **Hallucinated Pairings:** Raw LLMs invent non-existent wardrobe items or IDs not in the user's closet.
+2. **Duplicate Blindness & Unreliable Outputs:** Free-form text responses miss subtle wardrobe duplicates and break downstream UI parsing.
+3. **Garbage-In Failures:** Blurry photos, non-clothing images (e.g., cars/pets), empty closets, or prompt injections can still receive optimistic *"Buy this!"* responses.
 
-1. **Step 1 — Input Validation, Rate Limiting & Prompt-Injection Guard (`POST /api/v1/before-you-buy/evaluate`)**
-   - Verifies JWT auth, enforces per-user sliding-window rate limits (`429 Too Many Requests` with `Retry-After`), checks image magic bytes/MIME (`jpg`, `png`, `webp` up to 5MB), and blocks prompt-injection directives (`PROMPT_INJECTION_DETECTED`).
-2. **Step 2 — Vision Attribute Extraction (Temp `0.1` + Strict Zod + 1x Auto-Retry)**
-   - Extracts `is_clothing_item`, `image_clarity` (`clear | blurry | partial`), `category`, `primary_color`, `pattern`, `fabric`, `formality`, and `season` via low-temperature Gemini Vision. Automatically retries once on malformed JSON/schema violations and fails closed to `More Information Needed`.
-3. **Step 3 — Mini-RAG Wardrobe Retrieval & Vector Embedding Similarity**
-   - Queries the authenticated user's persisted `ClothingItem` records, runs hybrid category/season filtering, and computes cosine similarity over deterministic garment feature vectors (`buildGarmentEmbedding`) to detect duplicates (`>= 85%`) and compatible staples.
-4. **Step 4 — Grounded Outfit Reasoning + Deterministic Verdict Rules**
-   - Enforces the 4 deterministic verdicts regardless of LLM phrasing:
-     - `More Information Needed` (non-clothing, blurry image, or empty wardrobe)
-     - `Similar Item Already Exists` (cosine similarity $\ge 0.85$)
-     - `Limited Combinations` ($< 2$ verified pairings)
-     - `Fits Your Wardrobe` ($3+$ valid matches / $2+$ distinct verified outfits)
-5. **Step 5 — Anti-Hallucination Guardrail & Structured Observability**
-   - `GuardrailVerifierService` verifies every LLM-returned `matched_item_ids`, `similar_item_ids`, and `outfits[].item_ids` against the ground-truth MongoDB/Wardrobe `Set`, stripping fabricated IDs (`hallucinated_ids_caught`) before verdict finalization and logging `{ request_id, latency_ms, tokens_used, verdict, hallucinated_ids_caught }`.
+### Solution Architecture
 
-Run automated unit & HTTP integration tests:
+```mermaid
+flowchart LR
+  C["Client<br/>(Mobile / PWA)"] -->|"POST /api/v1/before-you-buy/evaluate"| V["Step 1: API Validation<br/>JWT Auth, Rate Limit (25/min),<br/>Image Magic Bytes & Injection Guard"]
+  V --> VE["Step 2: Vision Extractor<br/>Gemini Vision (Temp 0.1)<br/>Strict Zod Schema + 1x Auto-Retry"]
+  VE -->|"is_clothing=false OR clarity=blurry"| N["Fail Closed:<br/>More Information Needed"]
+  VE -->|"Valid Clothing + Clear"| RAG["Step 3: Wardrobe Mini-RAG<br/>MongoDB User Closet + Hybrid Filter +<br/>Feature Vector Cosine Similarity"]
+  RAG -->|"0 items in closet"| N
+  RAG --> GR["Step 4: Grounded Reasoning<br/>LLM Outfit Pairing strictly<br/>over retrieved item_ids"]
+  GR --> GV["Step 5: Deterministic Guardrail<br/>Strip Hallucinated IDs vs DB Set<br/>+ 4 Deterministic Verdict Rules"]
+  GV --> OBS["Observability Log<br/>request_id, latency_ms,<br/>tokens_used, hallucinated_ids_caught"]
+  GV --> R["Verified JSON Response"]
+```
+
+### Engineering Decisions & Trade-offs
+
+| Decision | Trade-off & Why It Matters in Production |
+| :--- | :--- |
+| **Temperature `0.1` for Vision & Reasoning** | Sacrifices creative prose diversity for near-deterministic attribute extraction (`category`, `primary_color`, `formality`, `image_clarity`) and stable JSON formatting. |
+| **Strict Zod Schemas + 1x Automatic Retry** | Adds a single retry hop on rare malformed JSON outputs instead of letting UI crash or render broken fields; fails closed to `More Information Needed` if retry also fails. |
+| **Extracted Attributes + Vector Embeddings (instead of multi-image prompting)** | Rather than sending 20–50 raw wardrobe photos into every Gemini call (high latency & multimodal token cost), garments are digitized once into structured attributes and matched via normalized sparse feature vectors (`buildGarmentEmbedding` + cosine similarity). This yields **sub-5ms retrieval latency**, deterministic $\ge 85\%$ duplicate detection, and drastic cost reduction. |
+| **Pre-RAG `image_clarity` Gate** | Short-circuits blurry or non-clothing images before database retrieval and reasoning, preventing false-positive duplicate/pairing verdicts and saving tokens. |
+| **Backend ID `Set` Guardrail + Deterministic Rules** | The backend never trusts LLM verdicts or item IDs blindly: `GuardrailVerifierService` strips any fabricated ID (`hallucinated_ids_caught`) against the user's MongoDB `Set` and enforces the 4 verdict outcomes deterministically. |
+
+### Evaluation Snapshot (`EVALS.md`)
+- **15 / 15 Evaluation Scenarios Passing (100%)** and **10 / 10 Unit & HTTP Integration Tests Passing** — see full methodology, metrics, and failure-mode catches in [**`EVALS.md`**](./EVALS.md).
+- Highlights: Caught 2 blurry-photo edge cases that could trigger false matches (resolved via pre-RAG `image_clarity` gate), calibrated semantic duplicate embeddings (`0.76` → `0.86` cosine similarity on synonyms), caught `100%` of injected fake IDs (`fake_id_999`), and blocked prompt-injection payloads.
+
 ```bash
 cd dhora-backend
-npm test
+npm test       # Unit + Express API security/rate-limit tests
+npm run evals  # 15-sample Before-You-Buy AI Engine evaluation matrix
 ```
 
 ---

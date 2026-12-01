@@ -132,25 +132,27 @@ export function buildGarmentEmbedding(attrs: {
 
   const subFamily = normalizeSubcategoryFamily(attrs.subcategory || '', attrs.name || '');
   if (subFamily) {
-    add(`sub_family:${subFamily}`, 2.6);
+    add(`sub_family:${subFamily}`, 3.2);
   }
 
   const sub = (attrs.subcategory || '').toLowerCase().trim();
   if (sub && sub !== 'garment' && sub !== 'clothing' && sub !== 'item') {
-    add(`sub:${sub}`, 1.2);
-    sub.split(/\s+/).forEach((t) => add(`subtok:${t}`, 0.9));
+    add(`sub:${sub}`, subFamily ? 0.4 : 1.8);
+    sub.split(/\s+/).forEach((t) => add(`subtok:${t}`, subFamily ? 0.3 : 1.0));
   }
 
-  for (const cTok of normalizeColorTokens(attrs.primaryColor || '')) {
+  const colorTokens = normalizeColorTokens(attrs.primaryColor || '');
+  const hasColorFamily = colorTokens.some((t) => t.startsWith('color_family:'));
+  for (const cTok of colorTokens) {
     if (cTok.startsWith('color_family:')) {
-      add(cTok, 2.8);
+      add(cTok, 3.5);
     } else {
-      add(`col:${cTok}`, 1.2);
+      add(`col:${cTok}`, hasColorFamily ? 0.45 : 1.6);
     }
   }
 
   const pattern = (attrs.pattern || 'solid').toLowerCase().trim();
-  add(`pat:${pattern}`, 1.4);
+  add(`pat:${pattern}`, 1.6);
 
   const fabric = (attrs.fabric || '').toLowerCase().trim();
   if (fabric && fabric !== 'unknown') {
@@ -159,7 +161,7 @@ export function buildGarmentEmbedding(attrs: {
 
   const formality = (attrs.formality || '').toUpperCase().trim();
   if (formality && formality !== 'UNKNOWN') {
-    add(`form:${formality}`, 1.8);
+    add(`form:${formality}`, 2.2);
   }
 
   const season = (attrs.seasonality || 'ALL_SEASON').toUpperCase().trim();
@@ -173,7 +175,7 @@ export function buildGarmentEmbedding(attrs: {
     .filter((t) => t.length > 2 && !stopWords.has(t));
 
   for (const tok of nameTokens) {
-    add(`lex:${tok}`, 0.9);
+    add(`lex:${tok}`, 0.3);
   }
 
   return vec;

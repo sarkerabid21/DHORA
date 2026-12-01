@@ -29,5 +29,8 @@ jobs:
       - name: Run Before-You-Buy AI Engine Tests (RAG, Guardrails, Injection, Schema)
         run: npm test
 
+      - name: Run 15-Sample Before-You-Buy Evaluations
+        run: npm run evals
+
       - name: Build Production TypeScript
         run: npm run build
