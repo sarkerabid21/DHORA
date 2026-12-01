@@ -9,12 +9,14 @@ import {
   Image,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Sparkles, Bell, MapPin, User as UserIcon } from 'lucide-react-native';
+import { Sparkles, Bell, MapPin, User as UserIcon, Download } from 'lucide-react-native';
 import { useAuthStore } from '../../stores/authStore';
 import { useThemeStore } from '../../stores/themeStore';
 import { useStylistStore } from '../../stores/stylistStore';
 import { useWardrobeStore } from '../../stores/wardrobeStore';
 import { SPACING, RADIUS } from '../../constants/theme';
+import { usePwaInstall } from '../../hooks/usePwaInstall';
+import { PwaInstallModal } from './PwaInstallModal';
 
 export interface TopNavbarProps {
   subtitle?: string;
@@ -29,6 +31,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   const { theme } = useThemeStore();
   const { user } = useAuthStore();
   const { weather } = useStylistStore();
+  const {
+    isWeb,
+    isInstalled,
+    isIos,
+    showGuideModal,
+    setShowGuideModal,
+    triggerInstall,
+  } = usePwaInstall();
 
   const userInitial = user?.fullName?.charAt(0)?.toUpperCase() || 'D';
 
@@ -78,6 +88,24 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
       {/* Right Action Icons */}
       <View style={styles.actionsRow}>
+        {/* Web PWA Install App Pill */}
+        {isWeb && !isInstalled && (
+          <TouchableOpacity
+            activeOpacity={0.8}
+            onPress={triggerInstall}
+            style={[
+              styles.installPill,
+              { backgroundColor: theme.accentLight, borderColor: theme.accent },
+            ]}
+            accessibilityLabel="Install DHORA Web App"
+          >
+            <Download size={13} color={theme.accentDark} />
+            <Text style={[styles.installPillText, { color: theme.accentDark }]}>
+              Install
+            </Text>
+          </TouchableOpacity>
+        )}
+
         {/* Notification Bell */}
         <TouchableOpacity
           activeOpacity={0.75}
@@ -107,6 +135,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </Text>
         </TouchableOpacity>
       </View>
+
+      <PwaInstallModal
+        visible={showGuideModal}
+        isIos={isIos}
+        onClose={() => setShowGuideModal(false)}
+      />
     </View>
   );
 };
@@ -180,6 +214,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+  },
+  installPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: RADIUS.full,
+    borderWidth: 1,
+  },
+  installPillText: {
+    fontSize: 11,
+    fontWeight: '700',
   },
   iconButton: {
     width: 34,

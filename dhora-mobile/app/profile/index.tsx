@@ -33,6 +33,8 @@ import {
   Heart,
   Palette,
   X,
+  Download,
+  CheckCircle2,
 } from 'lucide-react-native';
 import { useAuthStore } from '../../src/stores/authStore';
 import { useThemeStore } from '../../src/stores/themeStore';
@@ -41,6 +43,8 @@ import { useStylistStore } from '../../src/stores/stylistStore';
 import { Button } from '../../src/components/common/Button';
 import { Badge } from '../../src/components/common/Badge';
 import { Card } from '../../src/components/common/Card';
+import { PwaInstallModal } from '../../src/components/common/PwaInstallModal';
+import { usePwaInstall } from '../../src/hooks/usePwaInstall';
 import { SPACING, RADIUS } from '../../src/constants/theme';
 import { api } from '../../src/services/api';
 
@@ -55,6 +59,14 @@ export default function ProfileScreen() {
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [changingPassword, setChangingPassword] = useState(false);
+  const {
+    isWeb,
+    isInstalled,
+    isIos,
+    showGuideModal,
+    setShowGuideModal,
+    triggerInstall,
+  } = usePwaInstall();
 
   const handleLogout = () => {
     const doLogout = async () => {
@@ -263,6 +275,39 @@ export default function ProfileScreen() {
           </View>
         </Card>
 
+        {/* PWA Web App Download / Install Card */}
+        {isWeb && (
+          <Card style={styles.settingCard}>
+            <View style={styles.settingRow}>
+              <View style={[styles.settingLeft, { flex: 1 }]}>
+                {isInstalled ? (
+                  <CheckCircle2 size={22} color="#059669" />
+                ) : (
+                  <Download size={22} color={theme.accent} />
+                )}
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.settingTitle, { color: theme.textPrimary }]}>
+                    {isInstalled ? 'DHORA App Installed' : 'Download DHORA App (PWA)'}
+                  </Text>
+                  <Text style={[styles.settingSub, { color: theme.textSecondary }]}>
+                    {isInstalled
+                      ? 'Running as an installed standalone app'
+                      : 'Install on your phone or desktop for instant full-screen access'}
+                  </Text>
+                </View>
+              </View>
+              {!isInstalled && (
+                <Button
+                  title="Install"
+                  variant="accent"
+                  size="sm"
+                  onPress={triggerInstall}
+                />
+              )}
+            </View>
+          </Card>
+        )}
+
         {/* Fashion Hub Section */}
         <Text style={[styles.sectionHeading, { color: theme.textPrimary }]}>
           Fashion Hub & Activities
@@ -458,6 +503,12 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      <PwaInstallModal
+        visible={showGuideModal}
+        isIos={isIos}
+        onClose={() => setShowGuideModal(false)}
+      />
     </View>
   );
 }

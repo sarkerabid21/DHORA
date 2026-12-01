@@ -26,7 +26,14 @@
     },
     "web": {
       "favicon": "./assets/favicon.png",
-      "bundler": "metro"
+      "bundler": "metro",
+      "name": "DHORA — AI Wardrobe & Fashion Stylist",
+      "shortName": "DHORA",
+      "description": "Style-ta Dhoro, Nijer Moto Cholo. AI personal wardrobe, virtual try-on & circular fashion.",
+      "themeColor": "#C28E58",
+      "backgroundColor": "#F9F9F7",
+      "display": "standalone",
+      "startUrl": "/"
     },
     "plugins": [
       "expo-router",
