@@ -25,11 +25,13 @@
 
 ## 🎯 What Problem Does DHORA Solve?
 
-1. **The Closet Paradox & Impulse Waste:** People wear under 20% of what they own while buying duplicate pieces online that never pair with their existing clothes.
-2. **Unreliable Raw-LLM Fashion Wrappers:** Generic fashion apps suggest products without knowing what the user owns, and naive raw-LLM chatbots frequently **hallucinate non-existent wardrobe items**, crash on malformed JSON, or approve blurry/non-clothing images.
-3. **Try-On & Climate Disconnect:** Online shoppers lack South Asian body/attire visualization and hyper-local weather grounding (humid heat vs. winter vs. monsoon).
+1. **Drawer & Occasion Confusion ("What Should I Wear Today?"):** People forget what is folded inside their closets and drawers—leading to outfit paralysis before parties, weddings, or office days. When an occasion calls for something you do not own, DHORA detects the exact wardrobe gap and suggests what specific piece to add.
+2. **Climate-Specific Trip Packing & Missing Gear:** Every destination and season demands different preparation. DHORA's **Trip Stylist** reads destination weather forecasts, builds a versatile packing capsule from your real wardrobe, and alerts you upfront when essential climate-appropriate clothing is missing.
+3. **One-Time Luxury Waste vs. Hygiene-Verified Short-Term Rentals:** Buying an expensive outfit for a single wedding or event creates financial and textile waste—yet peer clothing rental fails without trust and hygiene safeguards. DHORA's **RentWear** enforces strict rental rules, security deposit protection, and mandatory **`PRE_RENTAL_DISPATCH` & `POST_RENTAL_RETURN` photo/condition inspection reports**.
+4. **The Closet Paradox & Impulse Duplicates:** People wear under 20% of what they own while accidentally buying redundant items online that clash with or duplicate existing clothes.
+5. **Unreliable Raw-LLM Fashion Wrappers & Try-On Disconnect:** Generic chatbots suggest products without closet grounding and frequently **hallucinate non-existent wardrobe items**, crash on malformed JSON, or approve blurry/non-clothing images. DHORA replaces naive prompting with a **5-step RAG + Anti-Hallucination "Before You Buy" Engine** and photorealistic South Asian AI model try-on.
 
-**DHORA solves this** by combining multimodal garment digitization, photorealistic Bangladeshi AI model try-on, peer rental/community commerce, and a **5-step RAG + Anti-Hallucination "Before You Buy" Engine** grounded strictly in the user's real closet.
+**In short:** DHORA acts as your end-to-end **Personal Wardrobe Operating System**—from digitizing what is in your drawer, planning weather-smart trips, and preventing duplicate shopping, to safely renting occasionwear for short-term needs.
 
 ---
 
