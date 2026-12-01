@@ -13,7 +13,7 @@
   </p>
 
   <p>
-    <a href="https://dhora-dhora-mobile.vercel.app/"><strong>🌐 Live Web App &amp; PWA</strong></a>
+    <a href="https://dhora-dhora-mobile.vercel.app/"><strong>🌐 Live Mobile App &amp; PWA</strong></a>
     &nbsp;•&nbsp;
     <a href="https://dhora.vercel.app/api/health"><strong>⚡ Live API Health</strong></a>
     &nbsp;•&nbsp;
